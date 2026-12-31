@@ -69,7 +69,8 @@ jobs:
               if($dialog -ne [IntPtr]::Zero){
                 $btn=[DialogTest]::GetDlgItem($dialog,$id)
                 if($btn -ne [IntPtr]::Zero){
-                  if(![DialogTest]::PostMessage($btn,245,0,0)){throw 'Dialog failure'}
+                  if(![DialogTest]::PostMessage($dialog,273,[IntPtr]$id,$btn)){throw 'Dialog failure'}
+                  Write-Output "Sent button $id to $($proc.ProcessName)"
                   Start-Sleep -Milliseconds 750
                   return
                 }
