@@ -197,12 +197,14 @@ class Skylook : Form {
             return 0;
         }
         try{
+#if !STORE
             if(!String.Equals(Application.ExecutablePath,target,StringComparison.OrdinalIgnoreCase)){
                 if(Confirm("Install Skylook Intelligence in Start for this account? Exit earlier versions first.")){
                     File.Copy(Application.ExecutablePath,target,true);Process.Start(target);
                 }
                 return 0;
             }
+#endif
             Directory.CreateDirectory(root);
             using(var mutex=new System.Threading.Mutex(false,@"Local\SkylookIntelligence02")){
                 if(!mutex.WaitOne(0)){Info("Skylook is running. Use the tray icon.");return 0;}

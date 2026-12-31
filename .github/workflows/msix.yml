@@ -1,0 +1,29 @@
+name: Microsoft Store MSIX
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['store/**', 'intelligence/Skylook.cs', 'sky.ico', '.github/workflows/msix.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and validate unsigned package
+        shell: pwsh
+        env:
+          STORE_NAME: ${{ vars.STORE_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_DISPLAY: ${{ vars.STORE_DISPLAY }}
+          STORE_TITLE: ${{ vars.STORE_TITLE }}
+        run: ./store/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Skylook-MSIX-x64
+          path: output/
+          if-no-files-found: error
