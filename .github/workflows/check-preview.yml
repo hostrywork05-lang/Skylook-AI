@@ -1,0 +1,85 @@
+name: Skylook Windows installer checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-preview.yml','downloads/Skylook-Windows-x64.zip']
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check archive and scan with ClamAV
+        run: |
+          set -eu
+          sha256sum -c SHA256SUMS
+          unzip -tq downloads/Skylook-Windows-x64.zip
+          sudo apt-get update -qq
+          sudo apt-get install -y clamav
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam
+          clamscan --scan-archive=yes downloads/Skylook-Windows-x64.zip
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify hash and check publisher
+        shell: pwsh
+        run: |
+          Expand-Archive downloads/Skylook-Windows-x64.zip preview
+          $exe = 'preview/Skylook-Setup.exe'
+          if ((Get-FileHash $exe).Hash -ne 'a24be1a4993860c8bb7bdd491fb4256beabf15bdbfed1e752e6ad4915f23343f') { throw 'Preview changed. Review before running.' }
+          $signature = Get-AuthenticodeSignature $exe
+          "Authenticode status = $($signature.Status)" >> $env:GITHUB_STEP_SUMMARY
+          if ($signature.Status -notin @('NotSigned','Valid')) { throw 'Invalid signature' }
+      - name: Test install, launch and removal on disposable runner
+        shell: pwsh
+        run: |
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class DialogTest {
+            [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr parent,int id);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);
+          }
+          '@
+          function Confirm-SkylookDialog($proc,$id) {
+            for($i=0;$i -lt 80;$i++){
+              Start-Sleep -Milliseconds 250
+              $proc.Refresh()
+              if($proc.HasExited){throw 'Exited before showing dialog'}
+              if($proc.MainWindowTitle -eq 'Skylook'){
+                $btn=[DialogTest]::GetDlgItem($proc.MainWindowHandle,$id)
+                if($btn -ne [IntPtr]::Zero){
+                  if(![DialogTest]::PostMessage($btn,245,0,0)){throw 'Dialog failure'}
+                  Start-Sleep -Milliseconds 750
+                  return
+                }
+              }
+            }
+            throw 'Skylook dialog not found'
+          }
+          $dst=Join-Path ([Environment]::GetFolderPath('Programs')) 'Skylook.exe'
+          if(Test-Path $dst){throw 'Unexpected existing installation'}
+          $p=Start-Process preview/Skylook-Setup.exe -PassThru
+          Confirm-SkylookDialog $p 6
+          Confirm-SkylookDialog $p 1
+          if(!$p.WaitForExit(8000)){throw 'Installer did not finish'}
+          if((Get-FileHash $dst).Hash -ne (Get-FileHash preview/Skylook-Setup.exe).Hash){throw 'Installed binary mismatch'}
+          "Installation verified" >> $env:GITHUB_STEP_SUMMARY
+          $p=Start-Process $dst -PassThru
+          Confirm-SkylookDialog $p 1
+          if($p.HasExited -or !(Test-Path "$env:LOCALAPPDATA/Skylook/Choices.ini")){throw 'Tray startup failed'}
+          Stop-Process -Id $p.Id
+          $p.WaitForExit()
+          Remove-Item -LiteralPath $dst
+          if(Test-Path $dst){throw 'Removal failed'}
+          "Startup and manual removal verified" >> $env:GITHUB_STEP_SUMMARY
