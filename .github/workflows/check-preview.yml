@@ -68,6 +68,11 @@ jobs:
               $dialog=[DialogTest]::Find($proc.Id)
               if($dialog -ne [IntPtr]::Zero){
                 $btn=[DialogTest]::GetDlgItem($dialog,$id)
+                if($id -eq 1 -and [DialogTest]::GetDlgItem($dialog,6) -eq [IntPtr]::Zero){
+                  if(![DialogTest]::PostMessage($dialog,16,0,0)){throw 'Cannot close information window'}
+                  Start-Sleep -Milliseconds 750
+                  return
+                }
                 if($btn -ne [IntPtr]::Zero){
                   if(![DialogTest]::PostMessage($dialog,273,[IntPtr]$id,$btn)){throw 'Dialog failure'}
                   Write-Output "Sent button $id to $($proc.ProcessName)"
@@ -82,7 +87,10 @@ jobs:
           if(Test-Path $dst){throw 'Unexpected existing installation'}
           $p=Start-Process preview/Skylook-Setup.exe -PassThru
           Confirm-SkylookDialog $p 6
-          Confirm-SkylookDialog $p 1
+          for($i=0;$i -lt 40 -and !(Test-Path $dst);$i++){Start-Sleep -Milliseconds 250}
+          if(!(Test-Path $dst)){throw 'No installed file in Start menu'}
+          Write-Output "Start menu copy found"
+          if(!$p.HasExited){Confirm-SkylookDialog $p 1}
           if(!$p.WaitForExit(8000)){throw 'Installer did not finish'}
           if((Get-FileHash $dst).Hash -ne (Get-FileHash preview/Skylook-Setup.exe).Hash){throw 'Installed binary mismatch'}
           Write-Output "Installation verified"
