@@ -1,0 +1,8 @@
+Skylook Intelligence 0.2 • Windows x64 • unsigned test build
+Test on an isolated Windows PC. Respect all Windows security warnings.
+Exit the old Skylook tray first. Extract the ZIP, open Skylook-Intelligence-Setup.exe and confirm installation. Choose Skylook Intelligence in Start later.
+Ctrl+Alt+Space opens the assistant. Use Win+H for optional Windows dictation.
+Click API key. Enter your own Gemini key only in the app. Windows DPAPI protects the saved file for the current user. Never share keys in chat or source. Model availability, data terms and fees depend on your Google account.
+Ask Skylook sends your question and recent text chat when confirmed. Clear chat erases the current conversation. Explain my screen shares a single primary-screen JPEG only after preview and confirmation. Hide confidential information. It does not take actions. Read aloud requires a matching Windows speech voice.
+Desktop preview/live use the separate Freefall setup described in README.md, with separate provider credentials. Disable stops new commands but does not cancel in-flight requests or a running desktop agent. Double Esc stops that agent.
+Right click the tray icon to exit. To uninstall, exit and remove Skylook Intelligence.exe from shell:Programs. Remove the saved key in Settings before uninstalling. Notes and gemini.dpapi are under %LOCALAPPDATA%\Skylook. Existing basic phrase mappings remain in the older tray edition.

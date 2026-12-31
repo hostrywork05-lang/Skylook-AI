@@ -1,0 +1,35 @@
+name: Skylook Intelligence Windows build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['intelligence/**', '.github/workflows/intelligence.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile desktop client
+        shell: pwsh
+        run: |
+          mkdir package
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:winexe /platform:x64 /win32icon:sky.ico /out:package/Skylook-Intelligence-Setup.exe /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll /r:System.Net.Http.dll intelligence/Skylook.cs
+          if ($LASTEXITCODE) { throw "Compilation failed" }
+      - name: Test offline AI payload, Hindi response, protected storage and tray
+        shell: pwsh
+        run: |
+          $p=Start-Process package/Skylook-Intelligence-Setup.exe -ArgumentList '--test' -PassThru
+          if(!$p.WaitForExit(30000)){throw 'Test timed out'}
+          if($p.ExitCode -ne 0){throw "Test failed $($p.ExitCode)"}
+          Copy-Item intelligence/START.txt package/
+          (Get-FileHash package/*.exe).Hash | Out-File package/SHA256.txt -Encoding ascii
+          Get-Content package/SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Skylook-Intelligence-x64
+          path: package/
