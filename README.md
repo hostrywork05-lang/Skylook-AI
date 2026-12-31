@@ -2,7 +2,11 @@
  
 **Intelligence 0.2 test build** · [Windows builds](https://github.com/hostrywork05-lang/Skylook-AI/actions/workflows/intelligence.yml) · [Setup and privacy](intelligence/START.txt) · [Source](intelligence/Skylook.cs)
 
-Choose the latest successful build and download the Skylook-Intelligence-x64 artifact when signed into GitHub. This separate unsigned client supports Gemini questions, screenshot review and Windows speech. A personal Gemini key is required for cloud features. Offline checks use fixtures. The original preview below does not include these new features.
+[Download Skylook Intelligence x64](https://github.com/hostrywork05-lang/Skylook-AI/raw/refs/heads/main/downloads/Skylook-Intelligence-x64.zip) · [Windows tests and scan](https://github.com/hostrywork05-lang/Skylook-AI/actions/runs/52933390795)
+
+ZIP SHA-256 `e7d693c5b05f287a81e95e8fc2b42f36e25bf1554556ae2501f262bbec397cb5`
+
+ This separate unsigned client supports Gemini questions, screenshot review and Windows speech. A personal Gemini key is required for cloud features. Offline checks use fixtures. The original preview below does not include these new features.
 
 
 A lightweight Windows x64 tray assistant for quick commands in English and Hindi.
