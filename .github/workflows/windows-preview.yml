@@ -1,0 +1,40 @@
+name: Windows preview release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - downloads/Skylook-Windows-x64.zip
+      - SHA256SUMS
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -eu
+          test "$(sha256sum downloads/Skylook-Windows-x64.zip)" = "$(cat SHA256SUMS)"
+          unzip -tq downloads/Skylook-Windows-x64.zip
+          unzip -p downloads/Skylook-Windows-x64.zip Skylook-Setup.exe > "$RUNNER_TEMP/Skylook-Setup.exe"
+          file "$RUNNER_TEMP/Skylook-Setup.exe" | grep 'PE32+ executable'
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="preview-${GITHUB_SHA:0:12}"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          gh release create "$tag" downloads/Skylook-Windows-x64.zip SHA256SUMS --prerelease --target "$GITHUB_SHA" --title "Skylook AI Windows x64 • $tag" --notes "Unsigned preview. See START.txt before testing. Archive checks do not verify Windows execution. The optional desktop AI engine needs separate setup."
