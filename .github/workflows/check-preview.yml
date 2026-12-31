@@ -47,6 +47,15 @@ jobs:
           using System;
           using System.Runtime.InteropServices;
           public class DialogTest {
+            [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent,IntPtr after,string cls,string title);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w,out uint pid);
+            public static IntPtr Find(uint target) {
+              IntPtr h=IntPtr.Zero;
+              while((h=FindWindowEx(IntPtr.Zero,h,"#32770","Skylook"))!=IntPtr.Zero){
+                uint pid;GetWindowThreadProcessId(h,out pid);if(pid==target)return h;
+              }
+              return IntPtr.Zero;
+            }
             [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr parent,int id);
             [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);
           }
@@ -56,8 +65,9 @@ jobs:
               Start-Sleep -Milliseconds 250
               $proc.Refresh()
               if($proc.HasExited){throw 'Exited before showing dialog'}
-              if($proc.MainWindowTitle -eq 'Skylook'){
-                $btn=[DialogTest]::GetDlgItem($proc.MainWindowHandle,$id)
+              $dialog=[DialogTest]::Find($proc.Id)
+              if($dialog -ne [IntPtr]::Zero){
+                $btn=[DialogTest]::GetDlgItem($dialog,$id)
                 if($btn -ne [IntPtr]::Zero){
                   if(![DialogTest]::PostMessage($btn,245,0,0)){throw 'Dialog failure'}
                   Start-Sleep -Milliseconds 750
@@ -65,7 +75,7 @@ jobs:
                 }
               }
             }
-            throw 'Skylook dialog not found'
+            throw "Skylook dialog not found for button $id on $($proc.ProcessName)"
           }
           $dst=Join-Path ([Environment]::GetFolderPath('Programs')) 'Skylook.exe'
           if(Test-Path $dst){throw 'Unexpected existing installation'}
@@ -74,6 +84,7 @@ jobs:
           Confirm-SkylookDialog $p 1
           if(!$p.WaitForExit(8000)){throw 'Installer did not finish'}
           if((Get-FileHash $dst).Hash -ne (Get-FileHash preview/Skylook-Setup.exe).Hash){throw 'Installed binary mismatch'}
+          Write-Output "Installation verified"
           "Installation verified" >> $env:GITHUB_STEP_SUMMARY
           $p=Start-Process $dst -PassThru
           Confirm-SkylookDialog $p 1
