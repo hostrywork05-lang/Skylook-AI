@@ -1,0 +1,7 @@
+Skylook Windows x64 preview
+Extract, open Skylook-Setup.exe and confirm. Choose Skylook in Start.
+Press Ctrl + Alt + Space, type or use Windows dictation (Win + H), review the action and press Continue. Try Calculator first.
+Right-click the tray icon for Disable, Open folder or Exit. Enable again by clicking the icon. Disable stops new requests. Stop an active Freefall run separately with Esc twice.
+No automatic startup. Notes and remembered phrases are plain text in %LOCALAPPDATA%\Skylook. Do not store secrets. Search sends your text to Google. Email opens an unsent draft. Windows dictation may use online speech services.
+To remove, exit Skylook, open shell:Programs with Win + R and delete Skylook.exe. Keep or remove your data separately.
+Unsigned preview. Verify and test on a Windows test machine before distribution. Do not override security warnings.
